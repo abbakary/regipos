@@ -1,0 +1,836 @@
+{% extends 'tracker/base.html' %}
+{% load static %}
+{% load custom_filters %}
+
+{% block title %}Register Customer{% endblock %}
+
+{% block extra_css %}
+  <link rel="stylesheet" href="{% static 'assets/css/custom.css' %}">
+{% endblock %}
+
+{% block content %}
+  <div class="container-fluid">
+    <div class="page-title">
+      <div class="row">
+        <div class="col-6"><h4>Customer Registration</h4></div>
+        <div class="col-6">
+          <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{% url 'tracker:customers_list' %}">Customers</a></li>
+            <li class="breadcrumb-item active">Register</li>
+          </ol>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="container-fluid">
+    <div class="row justify-content-center">
+      <div class="col-xl-10">
+        <div class="card">
+          <div class="card-header d-flex align-items-center justify-content-between">
+            <h5 class="mb-0">Step {{ step }} of 4</h5>
+         
+          </div>
+          <div class="card-body" id="registrationWizard">
+            {# Initial render of the wizard content (inlined to avoid depending on partials) #}
+            {% load custom_filters %}
+
+            {% if messages %}
+              {% for m in messages %}
+                <div class="alert alert-{{ m.tags }} alert-dismissible fade show d-flex align-items-center" role="alert">
+                  {% if 'success' in m.tags %}
+                    <i class="fa fa-check-circle me-2"></i>
+                  {% elif 'error' in m.tags %}
+                    <i class="fa fa-times-circle me-2"></i>
+                  {% elif 'warning' in m.tags %}
+                    <i class="fa fa-exclamation-triangle me-2"></i>
+                  {% else %}
+                    <i class="fa fa-info-circle me-2"></i>
+                  {% endif %}
+                  <div>{{ m }}</div>
+                  <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert"></button>
+                </div>
+              {% endfor %}
+            {% endif %}
+
+            <div class="horizontal-wizard-wrapper">
+              <div class="row g-3">
+                <!-- Step Navigation -->
+                <div class="col-12 main-horizontal-header">
+                  <div class="nav nav-pills horizontal-options" role="tablist">
+                    <a class="nav-link {% if step == 1 %}active{% endif %}" href="{% url 'tracker:customer_register' %}?step=1" data-step-link="true">
+                      <div class="horizontal-wizard">
+                        <div class="stroke-icon-wizard">
+                          <i class="fa fa-user"></i>
+                        </div>
+                        <div class="horizontal-wizard-content">
+                          <h6>Basic Info</h6>
+                        </div>
+                      </div>
+                    </a>
+                    <a class="nav-link {% if step == 2 %}active{% endif %}" href="{% url 'tracker:customer_register' %}?step=2" data-step-link="true">
+                      <div class="horizontal-wizard">
+                        <div class="stroke-icon-wizard">
+                          <i class="fa fa-bullseye"></i>
+                        </div>
+                        <div class="horizontal-wizard-content">
+                          <h6>Intent</h6>
+                        </div>
+                      </div>
+                    </a>
+                    <a class="nav-link {% if step == 3 %}active{% endif %}" href="{% url 'tracker:customer_register' %}?step=3" data-step-link="true">
+                      <div class="horizontal-wizard">
+                        <div class="stroke-icon-wizard">
+                          <i class="fa fa-cogs"></i>
+                        </div>
+                        <div class="horizontal-wizard-content">
+                          <h6>Service Type</h6>
+                        </div>
+                      </div>
+                    </a>
+                    <a class="nav-link {% if step == 4 %}active{% endif %}" href="{% url 'tracker:customer_register' %}?step=4" data-step-link="true">
+                      <div class="horizontal-wizard">
+                        <div class="stroke-icon-wizard">
+                          <i class="fa fa-check"></i>
+                        </div>
+                        <div class="horizontal-wizard-content">
+                          <h6>Complete</h6>
+                        </div>
+                      </div>
+                    </a>
+                  </div>
+                </div>
+
+                <!-- Form Content -->
+                <div class="col-12">
+                  <form method="post" novalidate id="customer-register-form">
+                    {% csrf_token %}
+                    <input type="hidden" name="step" value="{{ step }}">
+
+                    {% if step == 4 %}
+                      <!-- Hidden fields for previous step data -->
+                      {% for key, value in step1.items %}
+                        <input type="hidden" name="step1_{{ key }}" value="{{ value }}">
+                      {% endfor %}
+                      {% for key, value in step2.items %}
+                        <input type="hidden" name="step2_{{ key }}" value="{{ value }}">
+                      {% endfor %}
+                      {% for key, value in step3.items %}
+                        <input type="hidden" name="step3_{{ key }}" value="{{ value }}">
+                      {% endfor %}
+                    {% endif %}
+
+                    {% if step == 1 %}
+                      <!-- STEP 1: Basic Customer Information (subset copied from full template) -->
+                      <div class="step-content">
+                        <div class="text-center mb-4">
+                          <i class="fa fa-user fa-3x text-primary mb-3"></i>
+                          <h4>Basic Customer Information</h4>
+                          <p class="text-muted">Let's start with the customer's basic details</p>
+                        </div>
+
+                        <div class="card shadow-sm">
+                          <div class="card-body">
+                            <div class="row g-4">
+                              <div class="col-md-6">
+                                <div class="form-group">
+                                  <label class="form-label fw-bold">
+                                    <i class="fa fa-user me-2 text-primary"></i>
+                                    Full Name <span class="text-danger">*</span>
+                                  </label>
+                                  {{ form.full_name }}
+                                  {% if form.full_name.errors %}
+                                    <div class="text-danger small mt-1">{{ form.full_name.errors|striptags }}</div>
+                                  {% endif %}
+                                </div>
+                              </div>
+
+                              <div class="col-md-6">
+                                <div class="form-group">
+                                  <label class="form-label fw-bold">
+                                    <i class="fa fa-phone me-2 text-primary"></i>
+                                    Phone Number <span class="text-danger">*</span>
+                                  </label>
+                                  {{ form.phone }}
+                                  {% if form.phone.errors %}
+                                    <div class="text-danger small mt-1">{{ form.phone.errors|striptags }}</div>
+                                  {% endif %}
+                                </div>
+                              </div>
+
+                              <div class="col-md-6">
+                                <div class="form-group">
+                                  <label class="form-label fw-bold">
+                                    <i class="fa fa-envelope me-2 text-primary"></i>
+                                    Email Address
+                                  </label>
+                                  {{ form.email }}
+                                  {% if form.email.errors %}
+                                    <div class="text-danger small mt-1">{{ form.email.errors|striptags }}</div>
+                                  {% endif %}
+                                </div>
+                              </div>
+
+                              <div class="col-md-6">
+                                <div class="form-group">
+                                  <label class="form-label fw-bold">
+                                    <i class="fa fa-map-marker-alt me-2 text-primary"></i>
+                                    Address
+                                  </label>
+                                  {{ form.address }}
+                                  {% if form.address.errors %}
+                                    <div class="text-danger small mt-1">{{ form.address.errors|striptags }}</div>
+                                  {% endif %}
+                                </div>
+                              </div>
+
+                              <div class="col-12">
+                                <div class="card border-primary">
+                                  <div class="card-header bg-primary text-white">
+                                    <h6 class="mb-0">
+                                      <i class="fa fa-users me-2"></i>Customer Type Information
+                                    </h6>
+                                  </div>
+                                  <div class="card-body">
+                                    <div class="row g-3">
+                                      <div class="col-md-6">
+                                        <div class="form-group">
+                                          <label class="form-label fw-bold">
+                                            <i class="fa fa-user-circle me-2 text-primary"></i>
+                                            Customer Type <span class="text-danger">*</span>
+                                          </label>
+                                          {{ form.customer_type }}
+                                          {% if form.customer_type.errors %}
+                                            <div class="text-danger small mt-1">{{ form.customer_type.errors|striptags }}</div>
+                                          {% endif %}
+                                        </div>
+                                      </div>
+
+                                      <div class="col-md-6" id="personal-subtype-field" style="display: none;">
+                                        <div class="form-group">
+                                          <label class="form-label fw-bold">
+                                            <i class="fa fa-user-tag me-2 text-primary"></i>
+                                            Personal Type <span class="text-danger">*</span>
+                                          </label>
+                                          {{ form.personal_subtype }}
+                                          {% if form.personal_subtype.errors %}
+                                            <div class="text-danger small mt-1">{{ form.personal_subtype.errors|striptags }}</div>
+                                          {% endif %}
+                                          <small class="form-text text-muted">
+                                            <i class="fa fa-info-circle me-1"></i>
+                                            Select whether this person is the vehicle owner or driver
+                                          </small>
+                                        </div>
+                                      </div>
+
+                                      <div class="col-md-6" id="organization-field" style="display: none;">
+                                        <div class="form-group">
+                                          <label class="form-label fw-bold">
+                                            <i class="fa fa-building me-2 text-primary"></i>
+                                            Organization Name <span class="text-danger">*</span>
+                                          </label>
+                                          {{ form.organization_name }}
+                                          {% if form.organization_name.errors %}
+                                            <div class="text-danger small mt-1">{{ form.organization_name.errors|striptags }}</div>
+                                          {% endif %}
+                                        </div>
+                                      </div>
+
+                                      <div class="col-md-6" id="tax-field" style="display: none;">
+                                        <div class="form-group">
+                                          <label class="form-label fw-bold">
+                                            <i class="fa fa-file-invoice me-2 text-primary"></i>
+                                            Tax Number/TIN <span class="text-danger">*</span>
+                                          </label>
+                                          {{ form.tax_number }}
+                                          {% if form.tax_number.errors %}
+                                            <div class="text-danger small mt-1">{{ form.tax_number.errors|striptags }}</div>
+                                          {% endif %}
+                                        </div>
+                                      </div>
+
+                                      <div class="col-12">
+                                        <div class="form-group">
+                                          <label class="form-label fw-bold">
+                                            <i class="fa fa-sticky-note me-2 text-primary"></i>
+                                            Additional Notes
+                                          </label>
+                                          {{ form.notes }}
+                                          {% if form.notes.errors %}
+                                            <div class="text-danger small mt-1">{{ form.notes.errors|striptags }}</div>
+                                          {% endif %}
+                                        </div>
+                                      </div>
+                                    </div>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div class="d-flex justify-content-between mt-4">
+                          <button type="submit" name="save_only" value="1" class="btn btn-outline-primary btn-lg">
+                            <i class="fa fa-save me-2"></i>Save Customer
+                          </button>
+                          <div>
+                            <button type="submit" class="btn btn-primary btn-lg">
+                              Next Step <i class="fa fa-arrow-right ms-2"></i>
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+
+                    {% elif step == 2 %}
+                      <!-- STEP 2: Intent Selection -->
+                      <div class="step-content">
+                        <div class="text-center mb-4">
+                          <i class="fa fa-bullseye fa-3x text-primary mb-3"></i>
+                          <h4>What brings the customer in today?</h4>
+                          <p class="text-muted">Select the customer's purpose</p>
+                        </div>
+
+                        <div class="row g-4 justify-content-center">
+                          <div class="col-md-4">
+                            <div class="intent-card card h-100 text-center border-2 cursor-pointer" onclick="selectIntent('service')">
+                              <div class="card-body p-4">
+                                <div class="form-check d-none">
+                                  <input type="radio" name="intent" value="service" id="intent_service" class="form-check-input">
+                                </div>
+                                <div class="intent-content">
+                                  <i class="fa fa-tools fa-3x text-primary mb-3"></i>
+                                  <h5 class="card-title">I need a service</h5>
+                                  <p class="card-text text-muted">For car maintenance, repairs, or mechanical services</p>
+                                  <div class="mt-3">
+                                    <small class="text-primary fw-bold">Proceeds to service type selection</small>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+
+                          <div class="col-md-4">
+                            <div class="intent-card card h-100 text-center border-2 cursor-pointer" onclick="selectIntent('inquiry')">
+                              <div class="card-body p-4">
+                                <div class="form-check d-none">
+                                  <input type="radio" name="intent" value="inquiry" id="intent_inquiry" class="form-check-input">
+                                </div>
+                                <div class="intent-content">
+                                  <i class="fa fa-question-circle fa-3x text-info mb-3"></i>
+                                  <h5 class="card-title">Just an inquiry</h5>
+                                  <p class="card-text text-muted">For questions, quotes, or information requests</p>
+                                  <div class="mt-3">
+                                    <small class="text-info fw-bold">Proceeds directly to inquiry details</small>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+
+                        {% if form.intent.errors %}
+                          <div class="alert alert-danger mt-3">
+                            <i class="fa fa-exclamation-triangle me-2"></i>
+                            {{ form.intent.errors|striptags }}
+                          </div>
+                        {% endif %}
+
+                        <div class="d-flex justify-content-between mt-4">
+                          <a href="{% url 'tracker:customer_register' %}?step=1" class="btn btn-outline-secondary btn-lg" data-step-link="true">
+                            <i class="fa fa-arrow-left me-2"></i>Previous
+                          </a>
+                          <button type="submit" class="btn btn-primary btn-lg" id="nextStepBtn" disabled>
+                            Next Step <i class="fa fa-arrow-right ms-2"></i>
+                          </button>
+                        </div>
+                      </div>
+
+                    {% elif step == 3 %}
+                      <!-- STEP 3: Service Type Selection -->
+                      <div class="step-content">
+                        <div class="text-center mb-4">
+                          <i class="fa fa-cogs fa-3x text-primary mb-3"></i>
+                          <h4>Service Type Selection</h4>
+                          <p class="text-muted">Choose the type of service needed</p>
+                        </div>
+
+                        <div class="row g-4 justify-content-center">
+                          <div class="col-md-4">
+                            <label for="service_tire_sales" class="d-block h-100 mb-0">
+                              <div class="service-card card h-100 text-center border-2 cursor-pointer">
+                                <div class="card-body p-4">
+                                  <div class="form-check d-flex justify-content-center">
+                                    <input type="radio" name="service_type" value="tire_sales" id="service_tire_sales" class="form-check-input mt-0 me-2" {% if form.service_type.value == 'tire_sales' %}checked{% endif %}>
+                                    <label class="form-check-label" for="service_tire_sales">
+                                      <i class="fa fa-circle fa-3x text-warning mb-3"></i>
+                                      <h5 class="card-title">Tire Sales</h5>
+                                      <p class="card-text text-muted">For tire-related sales and installation</p>
+                                      <div class="mt-3">
+                                        <small class="text-warning fw-bold">Tire products and services</small>
+                                      </div>
+                                    </label>
+                                  </div>
+                                </div>
+                              </div>
+                            </label>
+                          </div>
+
+                          <div class="col-md-4">
+                            <label for="service_car_service" class="d-block h-100 mb-0">
+                              <div class="service-card card h-100 text-center border-2 cursor-pointer">
+                                <div class="card-body p-4">
+                                  <div class="form-check d-flex justify-content-center">
+                                    <input type="radio" name="service_type" value="car_service" id="service_car_service" class="form-check-input mt-0 me-2" {% if form.service_type.value == 'car_service' %}checked{% endif %}>
+                                    <label class="form-check-label" for="service_car_service">
+                                      <i class="fa fa-wrench fa-3x text-success mb-3"></i>
+                                      <h5 class="card-title">Car Service</h5>
+                                      <p class="card-text text-muted">For mechanical services and repairs</p>
+                                      <div class="mt-3">
+                                        <small class="text-success fw-bold">Maintenance and repair services</small>
+                                      </div>
+                                    </label>
+                                  </div>
+                                </div>
+                              </div>
+                            </label>
+                          </div>
+                        </div>
+
+                        {% if form.service_type.errors %}
+                          <div class="alert alert-danger mt-3">
+                            <i class="fa fa-exclamation-triangle me-2"></i>
+                            {{ form.service_type.errors|striptags }}
+                          </div>
+                        {% endif %}
+
+                        <div class="d-flex justify-content-between mt-4">
+                          <a href="{% url 'tracker:customer_register' %}?step=2" class="btn btn-outline-secondary btn-lg" data-step-link="true">
+                            <i class="fa fa-arrow-left me-2"></i>Previous
+                          </a>
+                          <button type="submit" class="btn btn-primary btn-lg" id="nextServiceBtn" disabled>
+                            Next Step <i class="fa fa-arrow-right ms-2"></i>
+                          </button>
+                        </div>
+                      </div>
+
+                    {% else %}
+                      <!-- STEP 4: Review & Complete (condensed) -->
+                      <div class="step-content">
+                        <div class="text-center mb-4">
+                          <i class="fa fa-check-circle fa-3x text-success mb-3"></i>
+                          <h4>Review & Complete Registration</h4>
+                          <p class="text-muted">Review all information and complete the registration</p>
+                        </div>
+
+                        <div class="card mb-4 border-info">
+                          <div class="card-header bg-info text-white">
+                            <h6 class="mb-0"><i class="fa fa-user me-2"></i>Customer Summary</h6>
+                          </div>
+                          <div class="card-body">
+                            <div class="row">
+                              <div class="col-md-6">
+                                <p class="mb-2"><strong>Name:</strong> {{ step1.full_name }}</p>
+                                <p class="mb-2"><strong>Phone:</strong> {{ step1.phone }}</p>
+                                {% if step1.email %}<p class="mb-2"><strong>Email:</strong> {{ step1.email }}</p>{% endif %}
+                                <p class="mb-2"><strong>Customer Type:</strong> <span class="badge bg-secondary">{{ step1.customer_type|title }}</span></p>
+                                {% if step1.customer_type == 'personal' and step1.personal_subtype %}
+                                  <p class="mb-2"><strong>Type:</strong> {{ step1.personal_subtype|title }}</p>
+                                {% endif %}
+                                {% if step1.organization_name %}
+                                  <p class="mb-2"><strong>Organization:</strong> {{ step1.organization_name }}</p>
+                                {% endif %}
+                              </div>
+                              <div class="col-md-6">
+                                <p class="mb-2"><strong>Intent:</strong> <span class="badge bg-primary">{{ step2.intent|title }}</span></p>
+                                {% if step3 and step3.service_type %}
+                                  <p class="mb-2"><strong>Service Type:</strong> <span class="badge bg-success">{{ step3.service_type|title }}</span></p>
+                                {% endif %}
+                                {% if step1.address %}<p class="mb-2"><strong>Address:</strong> {{ step1.address|truncatewords:10 }}</p>{% endif %}
+                                {% if step1.tax_number %}<p class="mb-2"><strong>Tax Number:</strong> {{ step1.tax_number }}</p>{% endif %}
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+
+                        {# Service-specific sections aligned with order_create #}
+                        {% if step2 and step2.intent == 'service' and step3 and step3.service_type %}
+                          {% if step3.service_type == 'tire_sales' %}
+                            <div class="card border-warning mb-4">
+                              <div class="card-header bg-warning text-dark">
+                                <h6 class="mb-0"><i class="fa fa-list-check me-2"></i>Tire Service Add-ons</h6>
+                              </div>
+                              <div class="card-body">
+                                <div class="row g-3">
+                                  <div class="col-md-3">
+                                    <div class="form-check">
+                                      <input class="form-check-input" type="checkbox" id="reg_ts_install" name="tire_services" value="install">
+                                      <label class="form-check-label" for="reg_ts_install">Install Tires</label>
+                                    </div>
+                                  </div>
+                                  <div class="col-md-3">
+                                    <div class="form-check">
+                                      <input class="form-check-input" type="checkbox" id="reg_ts_balance" name="tire_services" value="balancing">
+                                      <label class="form-check-label" for="reg_ts_balance">Wheel Balancing</label>
+                                    </div>
+                                  </div>
+                                  <div class="col-md-3">
+                                    <div class="form-check">
+                                      <input class="form-check-input" type="checkbox" id="reg_ts_align" name="tire_services" value="alignment">
+                                      <label class="form-check-label" for="reg_ts_align">Wheel Alignment</label>
+                                    </div>
+                                  </div>
+                                  <div class="col-md-3">
+                                    <div class="form-check">
+                                      <input class="form-check-input" type="checkbox" id="reg_ts_dispose" name="tire_services" value="disposal">
+                                      <label class="form-check-label" for="reg_ts_dispose">Old Tire Disposal</label>
+                                    </div>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+
+                            <div class="row g-3">
+                              <div class="col-md-4">
+                                <label class="form-label">{{ order_form.item_name.label }}</label>
+                                {{ order_form.item_name }}
+                                {% if order_form.item_name.errors %}<div class="text-danger f-12">{{ order_form.item_name.errors|striptags }}</div>{% endif %}
+                              </div>
+                              <div class="col-md-4">
+                                <label class="form-label">{{ order_form.brand.label }}</label>
+                                {{ order_form.brand }}
+                                {% if order_form.brand.errors %}<div class="text-danger f-12">{{ order_form.brand.errors|striptags }}</div>{% endif %}
+                              </div>
+                              <div class="col-md-4">
+                                <label class="form-label">{{ order_form.quantity.label }}</label>
+                                {{ order_form.quantity }}
+                                {% if order_form.quantity.errors %}<div class="text-danger f-12">{{ order_form.quantity.errors|striptags }}</div>{% endif %}
+                              </div>
+                              <div class="col-md-4">
+                                <label class="form-label">{{ order_form.tire_type.label }}</label>
+                                {{ order_form.tire_type }}
+                                {% if order_form.tire_type.errors %}<div class="text-danger f-12">{{ order_form.tire_type.errors|striptags }}</div>{% endif %}
+                              </div>
+                            </div>
+                          {% elif step3.service_type == 'car_service' %}
+                            <div class="card border-success mb-4">
+                              <div class="card-header bg-success text-white">
+                                <h6 class="mb-0"><i class="fa fa-list-check me-2"></i>Service Offered</h6>
+                              </div>
+                              <div class="card-body">
+                                <div class="row g-3">
+                                  {% for checkbox in order_form.service_selection %}
+                                  <div class="col-md-4">
+                                    <div class="form-check">
+                                      {{ checkbox.tag }}
+                                      <label class="form-check-label" for="{{ checkbox.id_for_label }}">
+                                        {{ checkbox.choice_label }}
+                                      </label>
+                                    </div>
+                                  </div>
+                                  {% endfor %}
+                                </div>
+                                {% if order_form.service_selection.errors %}<div class="text-danger f-12 mt-2">{{ order_form.service_selection.errors|striptags }}</div>{% endif %}
+                              </div>
+                            </div>
+
+                            <div class="card mb-4">
+                              <div class="card-header">
+                                <h6 class="mb-0">Vehicle Information (optional)</h6>
+                              </div>
+                              <div class="card-body">
+                                <div class="row g-3">
+                                  <div class="col-md-3">
+                                    <label class="form-label">Plate Number</label>
+                                    <input type="text" name="plate_number" class="form-control" placeholder="e.g., T123ABC">
+                                  </div>
+                                  <div class="col-md-3">
+                                    <label class="form-label">Make</label>
+                                    <input type="text" name="make" class="form-control" placeholder="e.g., Toyota">
+                                  </div>
+                                  <div class="col-md-3">
+                                    <label class="form-label">Model</label>
+                                    <input type="text" name="model" class="form-control" placeholder="e.g., Corolla">
+                                  </div>
+                                  <div class="col-md-3">
+                                    <label class="form-label">Vehicle Type</label>
+                                    <select name="vehicle_type" class="form-select">
+                                      <option value="">Select type</option>
+                                      <option>Car</option>
+                                      <option>SUV</option>
+                                      <option>Truck</option>
+                                      <option>Motorcycle</option>
+                                      <option>Bus</option>
+                                      <option>Van</option>
+                                    </select>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+
+                            <div class="row g-3">
+                              <div class="col-md-8">
+                                <label class="form-label">{{ order_form.description.label }}</label>
+                                {{ order_form.description }}
+                                {% if order_form.description.errors %}<div class="text-danger f-12">{{ order_form.description.errors|striptags }}</div>{% endif %}
+                              </div>
+                              <div class="col-md-4">
+                                <label class="form-label">{{ order_form.estimated_duration.label }}</label>
+                                {{ order_form.estimated_duration }}
+                                {% if order_form.estimated_duration.errors %}<div class="text-danger f-12">{{ order_form.estimated_duration.errors|striptags }}</div>{% endif %}
+                              </div>
+                            </div>
+                          {% endif %}
+                        {% endif %}
+
+                        <div class="d-flex justify-content-between mt-4">
+                          {% if step2.intent == 'inquiry' %}
+                            <a href="{% url 'tracker:customer_register' %}?step=2" class="btn btn-outline-secondary btn-lg" data-step-link="true">
+                              <i class="fa fa-arrow-left me-2"></i>Previous
+                            </a>
+                          {% else %}
+                            <a href="{% url 'tracker:customer_register' %}?step=3" class="btn btn-outline-secondary btn-lg" data-step-link="true">
+                              <i class="fa fa-arrow-left me-2"></i>Previous
+                            </a>
+                          {% endif %}
+                          <button type="submit" class="btn btn-success btn-lg">
+                            Complete Registration <i class="fa fa-check ms-2"></i>
+                          </button>
+                        </div>
+                      </div>
+                    {% endif %}
+                  </form>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+{% endblock %}
+
+{% block extra_js %}
+  <script src="{% static 'js/customer_registration.js' %}"></script>
+  
+  <script>
+    // Intent selection functionality for Step 2
+    function selectIntent(intentValue) {
+      // Remove previous selections
+      document.querySelectorAll('.intent-card').forEach(card => {
+        card.classList.remove('border-primary', 'bg-light');
+      });
+      
+      // Add selection to clicked card
+      event.currentTarget.classList.add('border-primary', 'bg-light');
+      
+      // Check the corresponding radio button
+      const radioButton = document.querySelector(`input[value="${intentValue}"]`);
+      if (radioButton) {
+        radioButton.checked = true;
+        
+        // Enable the next button
+        const nextBtn = document.getElementById('nextStepBtn');
+        if (nextBtn) {
+          nextBtn.disabled = false;
+        }
+      }
+    }
+
+    // Service type selection functionality for Step 3
+    document.addEventListener('DOMContentLoaded', function() {
+      // Handle service type selection
+      const serviceRadios = document.querySelectorAll('input[name="service_type"]');
+      const nextBtn = document.getElementById('nextStepBtn');
+      
+      // Function to handle service type selection
+      function handleServiceTypeSelection(radio) {
+        // Remove highlight from all service cards
+        document.querySelectorAll('.service-card').forEach(card => {
+          card.classList.remove('border-primary', 'bg-light');
+        });
+        
+        // Add highlight to selected service card
+        const selectedCard = radio.closest('.service-card');
+        if (selectedCard) {
+          selectedCard.classList.add('border-primary', 'bg-light');
+        }
+        
+        // Enable the next button
+        if (nextBtn) {
+          nextBtn.disabled = false;
+        }
+      }
+      
+      // Add change event listeners to all service type radio buttons
+      serviceRadios.forEach(radio => {
+        // Initial setup for checked radio
+        if (radio.checked) {
+          handleServiceTypeSelection(radio);
+          if (nextBtn) nextBtn.disabled = false;
+        }
+        
+        // Add change event listener
+        radio.addEventListener('change', function() {
+          if (this.checked) {
+            handleServiceTypeSelection(this);
+          }
+        });
+      });
+      
+      // Initialize card highlighting based on checked radio (if any)
+      const checkedRadio = document.querySelector('input[name="service_type"]:checked');
+      if (checkedRadio) {
+        const card = checkedRadio.closest('.service-card');
+        if (card) {
+          card.classList.add('border-primary', 'bg-light');
+        }
+        if (nextBtn) {
+          nextBtn.disabled = false;
+        }
+      }
+      
+      // Handle form submission with AJAX
+      const form = document.getElementById('customer-register-form');
+      if (form) {
+        form.addEventListener('submit', function(e) {
+          e.preventDefault();
+          
+          // Show loading state
+          const submitBtn = form.querySelector('button[type="submit"]');
+          const originalBtnText = submitBtn ? submitBtn.innerHTML : '';
+          if (submitBtn) {
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<i class="fa fa-spinner fa-spin me-2"></i>Processing...';
+          }
+          
+          // Get form data
+          const formData = new FormData(form);
+          
+          // Add CSRF token
+          const csrftoken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+          
+          // Send AJAX request
+          fetch(form.action || window.location.href, {
+            method: 'POST',
+            body: formData,
+            headers: {
+              'X-Requested-With': 'XMLHttpRequest',
+              'X-CSRFToken': csrftoken
+            },
+            credentials: 'same-origin'
+          })
+          .then(response => response.json())
+          .then(data => {
+            if (data.success) {
+              if (data.redirect_url) {
+                window.location.href = data.redirect_url;
+              } else if (data.form_html) {
+                // Replace form content with new step
+                const formContainer = document.querySelector('.step-content');
+                if (formContainer && data.form_html) {
+                  const parser = new DOMParser();
+                  const doc = parser.parseFromString(data.form_html, 'text/html');
+                  const newForm = doc.querySelector('.step-content');
+                  if (newForm) {
+                    formContainer.innerHTML = newForm.innerHTML;
+                    // Reinitialize any JS components if needed
+                  }
+                }
+              }
+            } else {
+              // Show errors
+              if (data.message) {
+                // Show error message
+                alert(data.message);
+              }
+              if (data.errors) {
+                // Handle form errors if needed
+                console.error('Form errors:', data.errors);
+              }
+            }
+          })
+          .catch(error => {
+            console.error('Error:', error);
+            alert('Network error, please try again');
+          })
+          .finally(() => {
+            // Reset button state
+            if (submitBtn) {
+              submitBtn.disabled = false;
+              submitBtn.innerHTML = originalBtnText;
+            }
+          });
+        });
+      }
+    });
+
+    // Customer type change handler for Step 1 and Step 4
+    document.addEventListener('DOMContentLoaded', function() {
+      const customerTypeSelect = document.getElementById('id_customer_type');
+      
+      // Step 1 fields only (customer type moved to Step 1)
+      const personalSubtypeField = document.getElementById('personal-subtype-field');
+      const organizationField = document.getElementById('organization-field');
+      const taxField = document.getElementById('tax-field');
+
+      function toggleFields() {
+        if (!customerTypeSelect) return;
+        
+        const selectedType = customerTypeSelect.value;
+        
+        // Hide all conditional fields first
+        if (personalSubtypeField) personalSubtypeField.style.display = 'none';
+        if (organizationField) organizationField.style.display = 'none';
+        if (taxField) taxField.style.display = 'none';
+        
+        // Show relevant fields based on selection
+        if (selectedType === 'personal') {
+          if (personalSubtypeField) personalSubtypeField.style.display = 'block';
+        } else if (['company', 'government', 'ngo'].includes(selectedType)) {
+          if (organizationField) organizationField.style.display = 'block';
+          if (taxField) taxField.style.display = 'block';
+        }
+      }
+
+      if (customerTypeSelect) {
+        customerTypeSelect.addEventListener('change', toggleFields);
+        // Initialize on page load
+        toggleFields();
+      }
+    });
+  </script>
+
+  <style>
+    .intent-card, .service-card {
+      transition: all 0.3s ease;
+      cursor: pointer;
+    }
+
+    .intent-card:hover, .service-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    }
+
+    .intent-card.border-primary, .service-card.border-primary {
+      border-color: #0d6efd !important;
+      border-width: 2px !important;
+    }
+
+    /* Visual style for disabled future step links (SPA gating) */
+    .nav-link.disabled {
+      opacity: 0.6;
+      pointer-events: none;
+      cursor: not-allowed;
+      filter: grayscale(30%);
+    }
+
+    /* Keep the horizontal-wizard slightly dimmed when parent link is disabled */
+    .nav-link.disabled .horizontal-wizard {
+      opacity: 0.7;
+    }
+
+    .cursor-pointer {
+      cursor: pointer;
+    }
+  </style>
+{% endblock %}
